@@ -281,6 +281,11 @@
           <input type="email" id="resEmail" name="email" autocomplete="email" required>
           <span class="resources__error" id="resEmailError">Escribe un email válido</span>
         </div>
+        <label class="resources__checkbox" for="resConsent">
+          <input type="checkbox" id="resConsent" name="consent">
+          <span>He leído y acepto la <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>. Autorizo a AIREN LABS a guardar mi nombre y email en su base de datos y a enviarme información sobre sus servicios. Puedo darme de baja en cualquier momento.</span>
+        </label>
+        <span class="resources__error" id="resConsentError" style="flex:1 1 100%">Debes aceptar para poder descargar el recurso</span>
         <button type="submit" class="btn btn--primary">Desbloquear recurso</button>
       </form>
     </div>
@@ -325,6 +330,8 @@
   const emailInput = document.getElementById('resEmail');
   const nameError = document.getElementById('resNameError');
   const emailError = document.getElementById('resEmailError');
+  const consentInput = document.getElementById('resConsent');
+  const consentError = document.getElementById('resConsentError');
   const thanks = document.getElementById('resourcesThanks');
   const thanksMessagePending = document.getElementById('thanksMessagePending');
   const thanksMessageReady = document.getElementById('thanksMessageReady');
@@ -347,6 +354,7 @@
     form.reset();
     nameError.style.display = 'none';
     emailError.style.display = 'none';
+    consentError.style.display = 'none';
     modalFormWrap.hidden = false;
     thanks.hidden = true;
     modal.hidden = false;
@@ -427,6 +435,13 @@
       emailError.style.display = 'none';
     }
 
+    if (!consentInput.checked) {
+      consentError.style.display = 'block';
+      valid = false;
+    } else {
+      consentError.style.display = 'none';
+    }
+
     if (!valid) return;
 
     if (currentResourceFile) {
@@ -436,7 +451,7 @@
     fetch(SHEET_ENDPOINT, {
       method: 'POST',
       mode: 'no-cors',
-      body: new URLSearchParams({ name, email, resource: currentResource }),
+      body: new URLSearchParams({ name, email, resource: currentResource, consent: 'si' }),
     }).catch(() => {});
 
     thanksName.textContent = ', ' + name;
