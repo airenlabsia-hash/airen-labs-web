@@ -283,9 +283,13 @@
         </div>
         <label class="resources__checkbox" for="resConsent">
           <input type="checkbox" id="resConsent" name="consent">
-          <span>He leído y acepto la <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>. Autorizo a AIREN LABS a guardar mi nombre y email en su base de datos y a enviarme información sobre sus servicios. Puedo darme de baja en cualquier momento.</span>
+          <span>He leído y acepto la <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>. Autorizo a AIREN LABS a tratar mis datos para enviarme el recurso solicitado.</span>
         </label>
         <span class="resources__error" id="resConsentError" style="flex:1 1 100%">Debes aceptar para poder descargar el recurso</span>
+        <label class="resources__checkbox" for="resComms">
+          <input type="checkbox" id="resComms" name="comms">
+          <span>Quiero recibir por email novedades, contenidos y propuestas de AIREN LABS sobre inteligencia artificial. Puedo darme de baja en cualquier momento.</span>
+        </label>
         <button type="submit" class="btn btn--primary">Desbloquear recurso</button>
       </form>
     </div>
@@ -332,6 +336,7 @@
   const emailError = document.getElementById('resEmailError');
   const consentInput = document.getElementById('resConsent');
   const consentError = document.getElementById('resConsentError');
+  const commsInput = document.getElementById('resComms');
   const thanks = document.getElementById('resourcesThanks');
   const thanksMessagePending = document.getElementById('thanksMessagePending');
   const thanksMessageReady = document.getElementById('thanksMessageReady');
@@ -451,7 +456,7 @@
     fetch(SHEET_ENDPOINT, {
       method: 'POST',
       mode: 'no-cors',
-      body: new URLSearchParams({ name, email, resource: currentResource, consent: 'si' }),
+      body: new URLSearchParams({ name, email, resource: currentResource, consent: 'si', comms: commsInput.checked ? 'si' : 'no' }),
     }).catch(() => {});
 
     thanksName.textContent = ', ' + name;
