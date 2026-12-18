@@ -121,3 +121,19 @@ document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
   });
 })();
 
+// ---------- FAQ: show 3 by default, reveal the rest on demand ----------
+(() => {
+  const toggle = document.getElementById('faqToggle');
+  if (!toggle) return;
+  const extras = document.querySelectorAll('.faq__item--extra');
+
+  toggle.addEventListener('click', () => {
+    const expand = toggle.getAttribute('aria-expanded') !== 'true';
+    extras.forEach((item) => {
+      item.hidden = !expand;
+    });
+    toggle.setAttribute('aria-expanded', String(expand));
+    toggle.textContent = expand ? 'Ver menos preguntas' : 'Ver más preguntas';
+  });
+})();
+
