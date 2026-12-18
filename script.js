@@ -132,17 +132,6 @@ document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
     const exitDuration = 320;
     let index = 0;
 
-    const measure = document.createElement('span');
-    measure.setAttribute('aria-hidden', 'true');
-    measure.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;top:-9999px;left:-9999px;';
-    measure.className = el.className;
-    document.body.appendChild(measure);
-
-    function widthFor(text) {
-      measure.textContent = text;
-      return measure.getBoundingClientRect().width;
-    }
-
     function buildChars(text) {
       const frag = document.createDocumentFragment();
       Array.from(text).forEach((ch) => {
@@ -150,7 +139,7 @@ document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
         slot.className = 'rotate-word__slot';
         const inner = document.createElement('span');
         inner.className = 'rotate-word__char';
-        inner.textContent = ch === ' ' ? ' ' : ch;
+        inner.textContent = ch === ' ' ? '\u00A0' : ch;
         slot.appendChild(inner);
         frag.appendChild(slot);
       });
@@ -162,18 +151,44 @@ document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
       el.appendChild(buildChars(text));
     }
 
-    el.style.width = widthFor(texts[0]) + 'px';
-    render(texts[0]);
+    function measureWidth(text) {
+      const clone = el.cloneNode(false);
+      clone.removeAttribute('id');
+      clone.style.position = 'absolute';
+      clone.style.visibility = 'hidden';
+      clone.style.width = 'auto';
+      clone.style.top = '-9999px';
+      clone.style.left = '-9999px';
+      clone.appendChild(buildChars(text));
+      document.body.appendChild(clone);
+      const width = clone.getBoundingClientRect().width;
+      document.body.removeChild(clone);
+      return width;
+    }
+
+    function init() {
+      render(texts[0]);
+    }
+
+    // Wait for the web font to finish loading before the first render, so
+    // character widths (and later width transitions) are measured against
+    // the real typeface instead of a narrower fallback font.
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(init);
+    } else {
+      init();
+    }
 
     function rotate() {
       index = (index + 1) % texts.length;
       const nextText = texts[index];
 
       if (reduceMotion) {
-        el.style.width = widthFor(nextText) + 'px';
         render(nextText);
         return;
       }
+
+      el.style.width = el.getBoundingClientRect().width + 'px';
 
       const outgoing = Array.from(el.children);
       outgoing.forEach((slot, i) => {
@@ -182,10 +197,14 @@ document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
         inner.classList.add('is-leaving');
       });
 
-      el.style.width = widthFor(nextText) + 'px';
+      const targetWidth = measureWidth(nextText);
+      requestAnimationFrame(() => {
+        el.style.width = targetWidth + 'px';
+      });
 
       window.setTimeout(() => {
         render(nextText);
+        el.style.width = '';
         const incoming = Array.from(el.children);
         incoming.forEach((slot, i) => {
           const inner = slot.firstChild;
