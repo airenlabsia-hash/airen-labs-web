@@ -119,3 +119,84 @@ document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
     }
   });
 })();
+
+// ---------- Rotating word effect (letter-by-letter stagger) ----------
+(() => {
+  document.querySelectorAll('.rotate-word').forEach((el) => {
+    const texts = (el.dataset.rotateTexts || '').split('|').filter(Boolean);
+    if (texts.length < 2) return;
+
+    const interval = parseInt(el.dataset.rotateInterval, 10) || 2600;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stagger = 25;
+    const exitDuration = 320;
+    let index = 0;
+
+    const measure = document.createElement('span');
+    measure.setAttribute('aria-hidden', 'true');
+    measure.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;top:-9999px;left:-9999px;';
+    measure.className = el.className;
+    document.body.appendChild(measure);
+
+    function widthFor(text) {
+      measure.textContent = text;
+      return measure.getBoundingClientRect().width;
+    }
+
+    function buildChars(text) {
+      const frag = document.createDocumentFragment();
+      Array.from(text).forEach((ch) => {
+        const slot = document.createElement('span');
+        slot.className = 'rotate-word__slot';
+        const inner = document.createElement('span');
+        inner.className = 'rotate-word__char';
+        inner.textContent = ch === ' ' ? ' ' : ch;
+        slot.appendChild(inner);
+        frag.appendChild(slot);
+      });
+      return frag;
+    }
+
+    function render(text) {
+      el.innerHTML = '';
+      el.appendChild(buildChars(text));
+    }
+
+    el.style.width = widthFor(texts[0]) + 'px';
+    render(texts[0]);
+
+    function rotate() {
+      index = (index + 1) % texts.length;
+      const nextText = texts[index];
+
+      if (reduceMotion) {
+        el.style.width = widthFor(nextText) + 'px';
+        render(nextText);
+        return;
+      }
+
+      const outgoing = Array.from(el.children);
+      outgoing.forEach((slot, i) => {
+        const inner = slot.firstChild;
+        inner.style.transitionDelay = (i * stagger) + 'ms';
+        inner.classList.add('is-leaving');
+      });
+
+      el.style.width = widthFor(nextText) + 'px';
+
+      window.setTimeout(() => {
+        render(nextText);
+        const incoming = Array.from(el.children);
+        incoming.forEach((slot, i) => {
+          const inner = slot.firstChild;
+          inner.classList.add('is-entering');
+          inner.style.transitionDelay = (i * stagger) + 'ms';
+          void inner.offsetWidth;
+          inner.classList.remove('is-entering');
+        });
+      }, exitDuration);
+    }
+
+    setInterval(rotate, interval);
+  });
+})();
